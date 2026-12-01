@@ -161,6 +161,19 @@ The `Z_sts` object has one key per zone (e.g. `"0"`, `"1"`). Each zone is a 16-e
 | 66 | Cycled High (fan runs only during active cycle) |
 | 128 | N/A (treated as Auto) |
 
+**Furnace / gas-heat fan values (`Z_sts[11]`, `gasFan`):** this field does not use the table
+above. Observed on firmware 1.0.7.0 by changing the faceplate furnace fan settings:
+
+| Value | Faceplate setting |
+|---|---|
+| 0 | Furnace does not control the fan (off) |
+| 128 | Auto |
+| 65 | Cycled Low |
+| 66 | Cycled High |
+
+Manual Low and High in furnace mode have not been observed. Writing `gasFan` from HA is not
+yet verified on hardware.
+
 **Fault codes (`Z_sts[14]`):**
 
 | Value | Meaning |

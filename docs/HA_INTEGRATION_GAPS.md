@@ -138,7 +138,7 @@ The BLE integration confirmed the full fan speed encoding:
 | 66 | Cycled High | Fan runs only during active cycle, high speed |
 | 128 | auto | N/A (treated as Auto) |
 
-The Wi-Fi integration now exposes all five user-selectable modes: **Auto, Low, High, Cycled Low, Cycled High**. Gas/furnace modes remain auto-only (fan is autonomous). The FA bitmask from the Config response is no longer used for fan mode filtering — modes are hardcoded since all units support the same set.
+The Wi-Fi integration now exposes all five user-selectable modes: **Auto, Low, High, Cycled Low, Cycled High**. Furnace / gas-heat modes use a separate field (`Z_sts[11]`, `gasFan`) with its own values and expose **Off, Auto, Cycled Low, Cycled High** (see the gas fan table in PROTOCOL.md). "Off" means the furnace is not set to control the AC fan. The FA bitmask from the Config response is no longer used for fan mode filtering — modes are hardcoded since all units support the same set.
 
 ---
 

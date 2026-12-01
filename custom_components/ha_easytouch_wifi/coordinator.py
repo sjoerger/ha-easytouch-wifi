@@ -233,7 +233,8 @@ class EasyTouchMQTTCoordinator(DataUpdateCoordinator[ThermostatState | None]):
     def get_available_fan_modes(self, zone: int, mode_num: int) -> list[str]:
         """Return HA fan modes available for a zone/mode combo."""
         if mode_num in GAS_MODES:
-            return ["auto"]
+            # "off" = the furnace does not control the AC fan (Z_sts[11] == 0)
+            return ["off", "auto", "Cycled Low", "Cycled High"]
         return ["auto", "low", "high", "Cycled Low", "Cycled High"]
 
     # ──────────────────────────────────────────────────────────────────────────

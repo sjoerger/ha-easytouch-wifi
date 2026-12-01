@@ -28,6 +28,7 @@ from .const import (
     DEFAULT_MIN_TEMP,
     DEVICE_TO_HA_MODE,
     DOMAIN,
+    GAS_FAN_VALUE_TO_HA,
     GAS_MODES,
     HA_TO_DEVICE_DEFAULT,
     HEAT_TYPE_PRESETS,
@@ -39,6 +40,17 @@ from .coordinator import EasyTouchMQTTCoordinator
 from .models import ThermostatState, ZoneState
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _gas_fan_mode(zs: ZoneState) -> str:
+    """Return the HA fan mode for the furnace / gas-heat fan field (Z_sts[11]).
+
+    "off" means the furnace is not set to control the AC fan; 128 is Auto.
+    Values not seen on hardware fall back to "auto" so the entity always shows a
+    mode from its own fan_modes list.
+    """
+    return GAS_FAN_VALUE_TO_HA.get(zs.gas_fan_speed, "auto")
+
 
 _HA_MODE = {
     "off": HVACMode.OFF,
@@ -219,11 +231,13 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
         avail_fan = self.coordinator.get_available_fan_modes(self.zone, zs.mode_num)
         self._attr_fan_modes = avail_fan if avail_fan else ["auto"]
 
-        if hvac_mode_changing:
+        if zs.mode_num in GAS_MODES:
+            # Furnace / gas heat: report the real fan setting from Z_sts[11]
+            # (off / auto / Cycled Low / Cycled High), not a fixed "auto".
+            fan_str = _gas_fan_mode(zs)
+        elif hvac_mode_changing:
             # Preserve current fan if still valid, else default to auto
             fan_str = self._attr_fan_mode if self._attr_fan_mode in self._attr_fan_modes else "auto"
-        elif zs.mode_num in GAS_MODES:
-            fan_str = "auto"
         elif ha_mode_str == "fan_only":
             raw = FAN_VALUE_TO_HA.get(zs.fan_only_speed, "auto")
             fan_str = "auto" if raw == "off" else raw
@@ -239,8 +253,6 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
         else:
             fan_str = "auto"
 
-        if fan_str == "off":
-            fan_str = "auto"
         if fan_str not in self._attr_fan_modes:
             fan_str = self._attr_fan_modes[0] if self._attr_fan_modes else "auto"
         self._attr_fan_mode = fan_str
@@ -275,7 +287,12 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
 
         avail_fan = self.coordinator.get_available_fan_modes(self.zone, mode_num)
         self._attr_fan_modes = avail_fan if avail_fan else ["auto"]
-        if mode_num in GAS_MODES or not self._attr_fan_modes:
+        state = self.coordinator.thermostat_state
+        zone_state = state.zones.get(self.zone) if state else None
+        if mode_num in GAS_MODES and zone_state is not None:
+            # Keep the thermostat's real furnace fan setting until the next poll
+            self._attr_fan_mode = _gas_fan_mode(zone_state)
+        elif mode_num in GAS_MODES or not self._attr_fan_modes:
             self._attr_fan_mode = "auto"
         elif self._attr_fan_mode not in self._attr_fan_modes:
             self._attr_fan_mode = self._attr_fan_modes[0]

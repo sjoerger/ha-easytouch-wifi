@@ -118,7 +118,20 @@ FAN_VALUE_TO_HA: dict[int, str] = {
     128: "auto",        # N/A treated as auto
 }
 
+# Furnace / gas-heat fan field (Z_sts[11], "gasFan" in Change commands).
+# Unlike the other fan fields, 0 is not Auto here: it means the furnace is not
+# set to control the AC fan at all. Auto reads 128. Observed on a live unit by
+# changing the faceplate furnace fan settings (firmware 1.0.7.0):
+#   control off -> 0, Auto -> 128, Cycled Low -> 65, Cycled High -> 66
+GAS_FAN_VALUE_TO_HA: dict[int, str] = {
+    0: "off",
+    128: "auto",
+    65: "Cycled Low",
+    66: "Cycled High",
+}
+
 HA_FAN_TO_VALUE: dict[str, int] = {
+    "off": 0,           # only offered in furnace / gas-heat modes
     "auto": 128,
     "low": 1,
     "high": 2,
