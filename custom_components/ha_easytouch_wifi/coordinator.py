@@ -835,20 +835,32 @@ class EasyTouchMQTTCoordinator(DataUpdateCoordinator[ThermostatState | None]):
         # is unavailable, using the same MAV values returned by the real Config
         # response (CI=129→MAV=6, CI=131→MAV=3126, confirmed from device data).
         # Zones with a proper Config-derived config are left untouched.
+        #
+        # Some units never answer Get Config (observed on firmware 1.0.7.0), so this
+        # bootstrap can be the only source of capabilities. Two additions keep it
+        # from hiding heat modes:
+        #   * CI=133 (bit 2, not bit 1) was observed on a unit running Furnace with
+        #     a heat pump, so bit 2 is also treated as heat capable.
+        #   * Whatever mode the zone is currently running is always allowed, so the
+        #     entity can never report a mode that is missing from its own mode list.
         if not self._config_done:
             ci = obj.get("CI")
             if ci is not None and (ci & 0x80):  # bit 7 = valid/configured
                 mav = 0
                 if ci & 0x01:  # cool capable
                     mav |= (1 << 1) | (1 << 2)                           # fan_only, cool
-                if ci & 0x02:  # heat capable
+                if ci & 0x06:  # heat capable (bit 1, or bit 2 seen on CI=133)
                     mav |= (1 << 4) | (1 << 5) | (1 << 10) | (1 << 11)  # furnace, heat_pump, auto+hp, auto+furnace
                 if mav:
                     for zone_num in available_zones:
                         if zone_num not in self.zone_configs:
+                            zone_mav = mav
+                            mode_num = zones[zone_num].mode_num
+                            if mode_num:
+                                zone_mav |= 1 << mode_num
                             self.zone_configs[zone_num] = ZoneConfig(
                                 zone=zone_num,
-                                available_modes_mask=mav,
+                                available_modes_mask=zone_mav,
                                 min_cool_sp=DEFAULT_MIN_TEMP,
                                 max_cool_sp=DEFAULT_MAX_TEMP,
                                 min_heat_sp=DEFAULT_MIN_TEMP,
