@@ -106,7 +106,7 @@ async def async_setup_entry(
 class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntity):
     """Climate entity for a single EasyTouch Wi-Fi thermostat zone."""
 
-    _attr_temperature_unit = UnitOfTemperature.FAHRENHEIT
+    _attr_native_temperature_unit = UnitOfTemperature.FAHRENHEIT
     _attr_target_temperature_step = TEMP_STEP
     _attr_has_entity_name = True
     _attr_translation_key = "zone"
@@ -152,10 +152,10 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
         self._attr_fan_mode = "auto"
         self._attr_preset_modes: list[str] | None = None
         self._attr_preset_mode: str | None = None
-        self._attr_current_temperature: float | None = None
-        self._attr_target_temperature: float | None = None
-        self._attr_target_temperature_high: float | None = None
-        self._attr_target_temperature_low: float | None = None
+        self._attr_native_current_temperature: float | None = None
+        self._attr_native_target_temperature: float | None = None
+        self._attr_native_target_temperature_high: float | None = None
+        self._attr_native_target_temperature_low: float | None = None
         self._attr_min_temp = DEFAULT_MIN_TEMP
         self._attr_max_temp = DEFAULT_MAX_TEMP
 
@@ -203,29 +203,29 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
             self._attr_max_temp = max(cfg.max_cool_sp, cfg.max_heat_sp)
 
         # Current temperature
-        self._attr_current_temperature = float(zs.ambient_temp)
+        self._attr_native_current_temperature = float(zs.ambient_temp)
 
         # Target temperature(s)
         if ha_mode_str == "cool":
-            self._attr_target_temperature = float(zs.cool_sp)
-            self._attr_target_temperature_high = None
-            self._attr_target_temperature_low = None
+            self._attr_native_target_temperature = float(zs.cool_sp)
+            self._attr_native_target_temperature_high = None
+            self._attr_native_target_temperature_low = None
         elif ha_mode_str == "heat":
-            self._attr_target_temperature = float(zs.heat_sp)
-            self._attr_target_temperature_high = None
-            self._attr_target_temperature_low = None
+            self._attr_native_target_temperature = float(zs.heat_sp)
+            self._attr_native_target_temperature_high = None
+            self._attr_native_target_temperature_low = None
         elif ha_mode_str == "dry":
-            self._attr_target_temperature = float(zs.dry_sp)
-            self._attr_target_temperature_high = None
-            self._attr_target_temperature_low = None
+            self._attr_native_target_temperature = float(zs.dry_sp)
+            self._attr_native_target_temperature_high = None
+            self._attr_native_target_temperature_low = None
         elif ha_mode_str == "auto":
-            self._attr_target_temperature = None
-            self._attr_target_temperature_high = float(zs.auto_cool_sp)
-            self._attr_target_temperature_low = float(zs.auto_heat_sp)
+            self._attr_native_target_temperature = None
+            self._attr_native_target_temperature_high = float(zs.auto_cool_sp)
+            self._attr_native_target_temperature_low = float(zs.auto_heat_sp)
         else:
-            self._attr_target_temperature = None
-            self._attr_target_temperature_high = None
-            self._attr_target_temperature_low = None
+            self._attr_native_target_temperature = None
+            self._attr_native_target_temperature_high = None
+            self._attr_native_target_temperature_low = None
 
         # Fan mode
         avail_fan = self.coordinator.get_available_fan_modes(self.zone, zs.mode_num)
@@ -336,11 +336,11 @@ class EasyTouchClimate(CoordinatorEntity[EasyTouchMQTTCoordinator], ClimateEntit
 
         # Optimistic update
         if temp_high is not None:
-            self._attr_target_temperature_high = float(temp_high)
+            self._attr_native_target_temperature_high = float(temp_high)
         if temp_low is not None:
-            self._attr_target_temperature_low = float(temp_low)
+            self._attr_native_target_temperature_low = float(temp_low)
         if temp is not None:
-            self._attr_target_temperature = float(temp)
+            self._attr_native_target_temperature = float(temp)
         self.async_write_ha_state()
 
         if temp_high is not None:
